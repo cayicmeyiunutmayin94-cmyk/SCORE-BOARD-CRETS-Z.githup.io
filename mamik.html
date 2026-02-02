@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akıllı Skor Tabelası - Klavye Destekli</title>
+    <style>
+        body { text-align: center; font-family: sans-serif; background-color: #121212; color: white; margin: 0; padding-bottom: 50px; }
+        #ana-menu { padding: 20px; }
+        .bolum-baslik { margin-top: 25px; color: #f1c40f; border-bottom: 1px solid #333; padding-bottom: 5px; }
+        .spor-listesi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+        
+        .ozel-kart-konteynir { position: relative; }
+        .spor-kart { background: #1e3799; padding: 15px; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 14px; height: 50px; display: flex; align-items: center; justify-content: center; }
+        .ozel-kart { background: #6c5ce7; }
+        .sil-btn { position: absolute; top: -5px; right: -5px; background: #ff4757; color: white; border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; font-size: 12px; font-weight: bold; z-index: 10; }
+
+        #skor-ekrani { display: none; padding: 10px; }
+        .kronometre { background: #eb4d4b; padding: 15px; border-radius: 15px; margin-bottom: 15px; }
+        #zaman { font-size: 55px; font-family: monospace; margin: 10px 0; font-weight: bold; }
+        
+        /* KLAVYE GİRİŞ ALANI */
+        .klavye-giris { background: rgba(0,0,0,0.2); padding: 10px; border-radius: 10px; margin-bottom: 15px; }
+        .dakika-input { width: 60px; padding: 8px; border-radius: 5px; border: none; text-align: center; font-size: 18px; font-weight: bold; }
+        .ayar-onay-btn { background: #2f3542; color: white; border: none; padding: 8px 15px; border-radius: 5px; margin-left: 5px; cursor: pointer; font-weight: bold; }
+
+        .sure-ayar { display: flex; justify-content: center; align-items: center; gap: 15px; margin-bottom: 10px; }
+        .sure-btn { background: #fff; color: #000; padding: 5px 15px; border-radius: 5px; font-weight: bold; font-size: 20px; }
+
+        .skor-konteynir { display: flex; justify-content: center; gap: 8px; }
+        .takim { background: #2f3542; padding: 10px; border-radius: 15px; width: 48%; }
+        
+        .set-alani { display: block; } 
+        .set-skoru { background: #f1c40f; color: #000; display: inline-block; padding: 5px 15px; border-radius: 20px; font-weight: bold; font-size: 18px; margin-bottom: 10px; }
+        .puan { font-size: 65px; color: #f1c40f; font-weight: bold; line-height: 1; margin: 10px 0; }
+        
+        button { padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin: 5px; }
+        .btn-yesil { background: #27ae60; color: white; }
+        .btn-kirmizi { background: #c0392b; color: white; }
+        .btn-sari { background: #f39c12; color: white; }
+        .btn-mavi { background: #3498db; color: white; width: 100%; margin-bottom: 5px; }
+        .btn-gri { background: #7f8c8d; color: white; width: 95%; margin-top: 20px; }
+        
+        input { padding: 8px; border-radius: 5px; border: none; margin-bottom: 10px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <audio id="duduk-sesi" src="https://www.soundjay.com/misc/sounds/referee-whistle-01.mp3"></audio>
+
+    <div id="ana-menu">
+        <h1>🏆 SKOR MERKEZİ</h1>
+        <h3 class="bolum-baslik">Hızlı Seçim</h3>
+        <div class="spor-listesi">
+            <div class="spor-kart" onclick="macBaslat('Futbol', 45, 'futbol')">⚽ Futbol</div>
+            <div class="spor-kart" onclick="macBaslat('Voleybol', 0, 'setli')">🏐 Voleybol</div>
+        </div>
+        
+        <div id="ozel-sporlar-listesi" class="spor-listesi"></div>
+
+        <div style="background:#2d3436; padding:15px; margin-top:20px; border-radius:15px;">
+            <h3>✨ Yeni Spor Kaydet</h3>
+            <input type="text" id="yeni-ad" placeholder="Spor Adı" style="width:90%">
+            <select id="yeni-tur" style="padding:10px; width:90%; border-radius:5px; margin-bottom:10px;">
+                <option value="setli">Setli Spor (Voleybol vb.)</option>
+                <option value="futbol">Setsiz Spor (Futbol vb.)</option>
+            </select>
+            <input type="number" id="yeni-sure" placeholder="Varsayılan Dakika" style="width:90%">
+            <button class="btn-yesil" onclick="yeniSporuKaydet()" style="width:90%">LİSTEYE EKLE</button>
+        </div>
+    </div>
+
+    <div id="skor-ekrani">
+        <h2 id="baslik">-</h2>
+        
+        <div class="kronometre">
+            <div class="klavye-giris">
+                <input type="number" id="manuel-dk" class="dakika-input" placeholder="Dk">
+                <button class="ayar-onay-btn" onclick="klavyeIleAyarla()">SÜREYİ AYARLA</button>
+            </div>
+
+            <div class="sure-ayar">
+                <button class="sure-btn" onclick="sureDegistir(-1)">-</button>
+                <div id="zaman">00:00</div>
+                <button class="sure-btn" onclick="sureDegistir(1)">+</button>
+            </div>
+            
+            <button class="btn-yesil" onclick="baslat()">BAŞLAT</button>
+            <button class="btn-kirmizi" onclick="durdur()">DURDUR</button>
+            <button class="btn-sari" onclick="zamanSifirla()">SIFIRLA</button>
+        </div>
+
+        <div class="skor-konteynir">
+            <div class="takim">
+                <input id="isimA" type="text" value="TAKIM A" style="color:white; background:none; width:100%">
+                <div class="set-alani"><div class="set-skoru">SET: <span id="setA">0</span></div></div>
+                <div id="pA" class="puan">0</div>
+                <button class="btn-yesil" onclick="puanDegistir('A', 1)" style="width:100%">PUAN +</button>
+                <div class="set-alani"><button class="btn-mavi" onclick="setDegistir('A', 1)">SET KAZANDI</button></div>
+                <button class="btn-kirmizi" onclick="puanDegistir('A', -1)" style="width:100%; font-size:10px">-1 Puan</button>
+            </div>
+
+            <div class="takim">
+                <input id="isimB" type="text" value="TAKIM B" style="color:white; background:none; width:100%">
+                <div class="set-alani"><div class="set-skoru">SET: <span id="setB">0</span></div></div>
+                <div id="pB" class="puan">0</div>
+                <button class="btn-yesil" onclick="puanDegistir('B', 1)" style="width:100%">PUAN +</button>
+                <div class="set-alani"><button class="btn-mavi" onclick="setDegistir('B', 1)">SET KAZANDI</button></div>
+                <button class="btn-kirmizi" onclick="puanDegistir('B', -1)" style="width:100%; font-size:10px">-1 Puan</button>
+            </div>
+        </div>
+        <button class="btn-gri" onclick="menuyeDon()">🏠 ANA MENÜ</button>
+    </div>
+
+    <script>
+        let saniye = 0, dakika = 0, zamanlayici, calisiyorMu = false;
+
+        window.onload = function() { ozelSporlariYukle(); };
+
+        // KLAVYE İLE AYARLAMA FONKSİYONU
+        function klavyeIleAyarla() {
+            let girilenDk = document.getElementById("manuel-dk").value;
+            if(girilenDk !== "" && !calisiyorMu) {
+                dakika = parseInt(girilenDk);
+                saniye = 0;
+                ekraniGuncelle();
+                document.getElementById("manuel-dk").value = ""; // Kutuyu temizle
+            }
+        }
+
+        function macBaslat(ad, sure, tur) {
+            dakika = sure; saniye = 0;
+            document.getElementById("baslik").innerText = ad;
+            document.getElementById("ana-menu").style.display = "none";
+            document.getElementById("skor-ekrani").style.display = "block";
+            let setAlanlari = document.getElementsByClassName("set-alani");
+            for (let alan of setAlanlari) { alan.style.display = (tur === 'futbol') ? "none" : "block"; }
+            puanSifirla(); ekraniGuncelle();
+        }
+
+        function puanDegistir(t, m) {
+            let id = t == 'A' ? "pA" : "pB";
+            document.getElementById(id).innerText = Math.max(0, parseInt(document.getElementById(id).innerText) + m);
+        }
+
+        function setDegistir(t, m) {
+            let id = t == 'A' ? "setA" : "setB";
+            document.getElementById(id).innerText = Math.max(0, parseInt(document.getElementById(id).innerText) + m);
+            if(m > 0) { document.getElementById("pA").innerText = 0; document.getElementById("pB").innerText = 0; }
+        }
+
+        function puanSifirla() {
+            document.getElementById("pA").innerText = 0; document.getElementById("pB").innerText = 0;
+            document.getElementById("setA").innerText = 0; document.getElementById("setB").innerText = 0;
+        }
+
+        function sureDegistir(m) { if (!calisiyorMu) { dakika = Math.max(0, dakika + m); saniye = 0; ekraniGuncelle(); } }
+
+        function sureyiGuncelle() {
+            if (saniye === 0) {
+                if (dakika === 0) { durdur(); document.getElementById("duduk-sesi").play(); alert("SÜRE DOLDU!"); return; }
+                dakika--; saniye = 59;
+            } else { saniye--; }
+            ekraniGuncelle();
+        }
+
+        function ekraniGuncelle() {
+            document.getElementById("zaman").innerText = (dakika < 10 ? "0" + dakika : dakika) + ":" + (saniye < 10 ? "0" + saniye : saniye);
+        }
+
+        function baslat() { if (!calisiyorMu && (dakika > 0 || saniye > 0)) { calisiyorMu = true; zamanlayici = setInterval(sureyiGuncelle, 1000); } }
+        function durdur() { calisiyorMu = false; clearInterval(zamanlayici); }
+        function zamanSifirla() { durdur(); saniye = 0; dakika = 0; ekraniGuncelle(); }
+        function menuyeDon() { durdur(); document.getElementById("ana-menu").style.display = "block"; document.getElementById("skor-ekrani").style.display = "none"; }
+
+        function yeniSporuKaydet() {
+            let ad = document.getElementById("yeni-ad").value;
+            let tur = document.getElementById("yeni-tur").value;
+            let sure = parseInt(document.getElementById("yeni-sure").value) || 0;
+            if(ad) {
+                let ozel = JSON.parse(localStorage.getItem("ozelSporlar") || "[]");
+                ozel.push({id: Date.now(), ad: ad, sure: sure, tur: tur});
+                localStorage.setItem("ozelSporlar", JSON.stringify(ozel));
+                ozelSporlariYukle();
+                document.getElementById("yeni-ad").value = "";
+                document.getElementById("yeni-sure").value = "";
+            }
+        }
+
+        function ozelSporlariYukle() {
+            let ozel = JSON.parse(localStorage.getItem("ozelSporlar") || "[]");
+            document.getElementById("ozel-sporlar-listesi").innerHTML = ozel.map(s => `
+                <div class="ozel-kart-konteynir">
+                    <button class="sil-btn" onclick="sporSil(${s.id})">X</button>
+                    <div class="spor-kart ozel-kart" onclick="macBaslat('${s.ad}', ${s.sure}, '${s.tur}')">⭐ ${s.ad}</div>
+                </div>
+            `).join("");
+        }
+
+        function sporSil(id) {
+            if(confirm("Silinsin mi?")) {
+                let ozel = JSON.parse(localStorage.getItem("ozelSporlar") || "[]").filter(s => s.id !== id);
+                localStorage.setItem("ozelSporlar", JSON.stringify(ozel));
+                ozelSporlariYukle();
+            }
+        }
+    </script>
+</body>
+</html>
